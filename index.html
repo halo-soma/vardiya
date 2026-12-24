@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vardiya Tablosu</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f4e8c"><link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--fg:#17202c;--mut:#667085;--line:#d5d9e0;--acc:#1f4e8c;--on:#fff;--tint:#dbe7f8}
+@media(prefers-color-scheme:dark){:root{--bg:#10141a;--card:#1a2029;--fg:#e8ecf2;--mut:#98a2b3;--line:#333c4a;--acc:#8cb8ff;--on:#0b1220;--tint:#24334a}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;padding:0 0 84px;font:15px Roboto,system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}h1{font-size:20px;margin:0}
+main{padding:0 10px}h2{font-size:16px;margin:0 0 10px}
+section{background:var(--card);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 1px 3px #0002}
+button,input,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px}
+button{cursor:pointer}.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.bar strong{font-size:18px}.bar button{min-width:48px;font-size:22px;padding:0}
+#wrap{overflow:auto;max-height:66vh;border:1px solid var(--line);border-radius:10px}table{border-collapse:separate;border-spacing:0;font-size:14px}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;min-width:42px;height:44px;padding:0 3px}
+th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;white-space:nowrap;padding:0 8px;font-size:13px}
+tr.team th{background:var(--tint);text-align:left;height:32px}tr.team th:first-child{background:var(--tint)}
+td.c{cursor:pointer;color:#111;font-weight:600}.s1{background:#cfe3ff}.s2{background:#ffe9a8}.s3{background:#d9ccf5}
+td.man{text-decoration:underline}td.bad{box-shadow:inset 0 0 0 2px #d92d20}
+.mut{color:var(--mut);font-size:13px}#warn{padding-left:18px;margin:0}#warn li{margin:4px 0}
+.shift{border-left:6px solid;border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--bg)}.shift b{display:block}.shift div{padding:3px 0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);z-index:6}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:8px 0 10px;font-size:12px;color:var(--mut);min-height:64px}
+nav button span{display:block;font-size:20px;line-height:28px;margin:0 auto 2px;width:56px;border-radius:14px}
+nav button[aria-current]{color:var(--fg);font-weight:700}nav button[aria-current] span{background:var(--tint)}
+label{display:inline-flex;gap:6px;align-items:center}.person{border-bottom:1px solid var(--line);padding:10px 0}
+dialog{background:var(--card);color:var(--fg);border:0;border-radius:20px 20px 0 0;width:100%;max-width:100%;margin:auto 0 0;padding:16px}#opts button{min-width:62px}
+</style></head><body>
+<header><h1>Vardiya Tablosu</h1><div class="mut" id="status">Yükleniyor…</div></header>
+<main>
+<div data-tab="bugun"><section><div class="row"><label>Gün <input type="date" id="day"></label></div><div id="today"></div></section></div>
+<div data-tab="cizelge" hidden><section><div class="bar"><button id="prev" aria-label="Önceki ay">‹</button><strong id="month"></strong><button id="next" aria-label="Sonraki ay">›</button></div>
+<div id="wrap"></div><p class="mut">Değiştirmek için hücreye dokun. Altı çizili: elle değiştirilen. Kırmızı çerçeve: 7+ gün üst üste.</p>
+<div class="row"><button class="p" id="xls">Excel indir</button><button class="p" id="pdf">PDF indir</button><button id="png">Resim indir</button></div></section>
+<section><h2>Uyarılar</h2><ul id="warn"></ul></section></div>
+<div data-tab="izin" hidden><section><h2>İzin ekle</h2><div class="row"><select id="lk" aria-label="İzin türü"></select><select id="lp" aria-label="Personel"></select><label>Başlangıç <input type="date" id="lf"></label><label>Bitiş <input type="date" id="lt"></label><button class="p" id="ladd">İzni işle</button></div></section></div>
+<div data-tab="personel" hidden><section><h2>Personel</h2><div id="people"></div><div class="row" style="margin-top:10px"><button id="add">+ Personel ekle</button></div>
+<p class="mut">"Son vardiya" ve "devreden gün" (Aralık sonu) yalnızca Ocak 2027 için kullanılır.</p></section><section><h2>Yedek</h2><div class="row"><button class="p" id="bak">Yedek al</button><label>Yedek yükle <input type="file" id="res" accept=".json,application/json"></label></div><p class="mut">Veriler yalnızca bu telefonda durur. Ara ara yedek al.</p></section></div>
+<div data-tab="tatil" hidden><section><h2>Resmi tatil ve bayramlar</h2><div class="row"><input type="date" id="hd" aria-label="Tatil tarihi"><button class="p" id="hadd">Ekle</button></div><div class="row" id="hlist" style="margin-top:10px"></div><p class="mut">Seçili ayın günleri. Bir güne dokunursan listeden çıkar.</p></section></div>
+</main>
+<nav id="nav"></nav>
+<dialog id="dlg"><p id="dt"></p><div class="row" id="opts"></div></dialog>
+<script src="jspdf.umd.min.js"></script>
+<script src="exceljs.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),BASE=2027*12,DAYS=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'],
+SHORT=['Pt','S','Ç','P','C','Ct','Pz'],MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+let st={meta:{},people:[],ov:{}},cur=BASE,ref=null,dl=null,data={},ready=false;
+const TEAMS=['I','II'];
+const tn=()=>st.meta.team||'EKİP';
+// kod: [ad, renk, çalışılmış sayılır mı]
+const LEAVE={'Yİ':['Yıllık izin','#00b0f0'],'ÜMİ':['İzin (alacak ücretli)','#a5a5a5'],'R':['Rapor','#757070'],'Üİ':['Ücretsiz izin','#c00000'],'E':['Evlenme izni','#ffd965'],'Bİ':['Babalık (doğum) izni','#8eaadb'],'G':['Görevlendirme','#ffc000',1],'GT':['Bayram (tatil gününe denk gelen)','#00b050'],'B.Ç':['Bayram / resmi tatil çalışması','#f4b183',1]};
+const ABS=v=>v=='H'||v in LEAVE, REST=v=>v=='H'||(v in LEAVE&&!LEAVE[v][2]), COLOR=v=>v=='H'?'#00b050':LEAVE[v]?.[1], INK=v=>['H','Yİ','R','Üİ','GT'].includes(v)?'#ffffff':'#000000';
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+const key=m=>Math.floor(m/12)+'-'+String(m%12+1).padStart(2,'0');
+const wd=(m,d)=>(new Date(Math.floor(m/12),m%12,d).getDay()+6)%7, len=m=>new Date(Math.floor(m/12),m%12+1,0).getDate();
+const ordered=t=>st.people.filter(p=>p.team==t).sort((a,b)=>a.off-b.off);
+const label=()=>MONTHS[cur%12]+' '+Math.floor(cur/12);
+// Her gün: 1 ve 3'te 2 kişi, 2'de kalanlar. En az ceza alan dağılım aranır (beam search).
+const memo=new Map();
+function solve(ps){const mk=JSON.stringify([cur,ps,ps.map(p=>Object.entries(st.ov).filter(e=>e[0].endsWith('_'+p.id)))]);if(!memo.has(mk))memo.set(mk,run(ps));return memo.get(mk)}
+// Resmi tatil ve bayramlar (tam gün; arefeler yok)
+const HOL=['2027-01-01','2027-03-09','2027-03-10','2027-03-11','2027-04-23','2027-05-01','2027-05-16','2027-05-17','2027-05-18','2027-05-19','2027-07-15','2027-08-30','2027-10-29'];
+const holidays=()=>st.hol||HOL;
+function mark(res){const h=holidays();return res.map(r=>r.map((c,i)=>{if(!h.includes(key(cur)+'-'+String(i+1).padStart(2,'0')))return c;return {...c,v:c.v=='H'?'GT':c.v,hol:!ABS(c.v)}}))}
+function run(ps){const n=ps.length,out=ps.map(()=>[]);if(!n)return out;
+ let beam=[{s:ps.map(p=>p.start),rest:ps.map(p=>!p.carry),cost:0,back:null}];const info=[];
+ let absent=null;
+ for(let m=BASE;m<=cur;m++){for(let d=1;d<=len(m);d++){
+   const day=ps.map(p=>{const o=st.ov[key(m)+'_'+p.id]||{};if(o[d]!=null)return o[d];return wd(m,d)==p.off?'H':null});
+   const free=day.map((v,i)=>v==null?i:-1).filter(i=>i>=0),present=day.filter(v=>!ABS(v)).length,sun=wd(m,d)==6;
+   const t2=Math.max(present-4,0),next=new Map();
+   for(const b of beam){for(let c=0;c<3**free.length;c++){
+     const v=day.slice();let x=c;for(const i of free){v[i]=String(x%3+1);x=Math.floor(x/3)}
+     let cost=b.cost,s=b.s.slice(),rest=[],cnt=[0,0,0];
+     for(let i=0;i<n;i++){if(ABS(v[i])){rest[i]=true;continue}
+       const k=+v[i],prev=b.s[i];rest[i]=false;s[i]=k;cnt[k-1]++;
+       if(b.rest[i]){if(k!=prev%3+1)cost+=k==prev?6:9}
+       else if(k!=prev){cost+=prev==3&&k==1?500:(sun&&prev==1&&k==2?2:12)}}
+     cost+=100*(Math.abs(cnt[0]-2)+Math.abs(cnt[2]-2))+40*Math.abs(cnt[1]-t2);
+     const id=s.join('')+rest.map(Number).join('');const old=next.get(id);
+     if(!old||cost<old.cost)next.set(id,{s,rest,cost,back:{v,m,p:b.back}})}}
+   beam=[...next.values()].sort((a,b)=>a.cost-b.cost).slice(0,60)}}
+ const days=[];for(let q=beam[0].back;q;q=q.p)days.push(q);days.reverse();
+ ps.forEach((p,i)=>{let streak=p.carry;for(const q of days){const v=q.v[i];streak=REST(v)?0:streak+1;
+   if(q.m==cur){const d=out[i].length+1;out[i].push({v,man:(st.ov[key(cur)+'_'+p.id]||{})[d]!=null,bad:streak>=7})}}});
+ return out}
+const cls=v=>v=='H'?'H':v=='Yİ'?'Y':'s'+v;
+function render(){
+ $('month').textContent=label();$('prev').disabled=cur<=BASE;
+ const n=len(cur),t=el('table');data={};const warn=[];
+ for(const team of TEAMS){const ps=ordered(team),res=mark(solve(ps));
+  const top=el('tr',null,'team'),tc=el('th',tn()+' - '+team);top.append(tc);const fill=el('th','');fill.colSpan=n;top.append(fill);t.append(top);
+  const h=el('tr');h.append(el('th','Personel'));
+  for(let d=1;d<=n;d++){const th=el('th',d);th.append(el('div',SHORT[wd(cur,d)],'mut'));h.append(th)}t.append(h);
+  ps.forEach((p,j)=>{const r=el('tr');r.append(el('td',short(p.name)));data[p.id]=res[j];
+   res[j].forEach((c,i)=>{const td=el('td',c.v,'c '+(ABS(c.v)?'':'s'+c.v)+(c.man?' man':'')+(c.bad?' bad':''));if(ABS(c.v)){td.style.background=COLOR(c.v);td.style.color=INK(c.v)}else if(c.hol){td.style.background=COLOR('B.Ç')}td.onclick=()=>edit(p,i+1);r.append(td)});
+   const b=res[j].findIndex(c=>c.bad);if(b>=0)warn.push(p.name+': '+(b+1)+' '+MONTHS[cur%12]+' itibarıyla 7+ gün üst üste.');t.append(r)});
+  for(const s of ['1','3','2']){const e=[];for(let d=0;d<n&&ps.length;d++){const c=res.filter(x=>x[d].v==s).length;if(s=='2'?c<1:c!=2)e.push((d+1)+' ('+c+' kişi)')}
+   if(e.length)warn.push(tn()+' '+team+', '+s+' vardiyası: '+e.join(', '))}}
+ $('wrap').replaceChildren(t);
+ $('warn').replaceChildren(...(warn.length?warn:['Sorun görünmüyor.']).map(w=>el('li',w)));
+ const sel=$('lp').value;$('lp').replaceChildren(...TEAMS.flatMap(ordered).map(p=>{const o=el('option',p.name);o.value=p.id;return o}));if(sel)$('lp').value=sel;
+ $('hlist').replaceChildren(...holidays().filter(x=>x.startsWith(key(cur))).map(x=>{const b=el('button',+x.slice(8)+' '+MONTHS[cur%12]+' ✕');b.onclick=()=>{st.hol=holidays().filter(y=>y!=x);save()};return b}));
+ renderToday();
+ if(!$('people').contains(document.activeElement))renderPeople()}
+function renderPeople(){$('people').replaceChildren(...TEAMS.flatMap(ordered).map(p=>{const r=el('div',null,'row person');
+ const name=el('input');name.value=p.name;name.setAttribute('aria-label','Ad soyad');name.onchange=()=>{p.name=name.value;save()};
+ const pick=(k,opts,lab)=>{const l=el('label',lab+' ','mut'),s=el('select');opts.forEach(([v,x])=>{const o=el('option',x);o.value=v;s.append(o)});s.value=p[k];s.onchange=()=>{p[k]=+s.value;save()};l.append(s);return l};
+ const del=el('button','Sil');del.onclick=()=>{if(del.textContent=='Sil'){del.textContent='Emin misin?';return}st.people=st.people.filter(x=>x!==p);del.blur();save()};
+ const tm=el('select');TEAMS.forEach(x=>{const o=el('option','Ekip '+x);o.value=x;tm.append(o)});tm.value=p.team;tm.setAttribute('aria-label','Ekip');tm.onchange=()=>{p.team=tm.value;tm.blur();save()};
+ r.append(name,tm,pick('off',DAYS.map((d,i)=>[i,d]),'Tatil'),pick('start',[1,2,3].map(i=>[i,i]),'Son vardiya'),pick('carry',[0,1,2,3,4,5,6].map(i=>[i,i]),'Devreden gün'),del);return r}))}
+const short=n=>{const w=n.trim().split(' ');return w.length>1?w.slice(0,-1).join(' ')+' '+w.at(-1)[0]+'.':n};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+$('day').value=iso(new Date())<'2027-01-01'?'2027-01-01':iso(new Date());$('day').min='2027-01-01';$('day').onchange=()=>renderToday();
+function renderToday(){const v=$('day').value,box=$('today');if(!v||v<'2027-01-01'){box.replaceChildren(el('p','Çizelge Ocak 2027\'den başlıyor.','mut'));return}
+ const keep=cur,d=+v.slice(8);cur=+v.slice(0,4)*12+ +v.slice(5,7)-1;
+ const out=[el('h2',d+' '+label()+' '+DAYS[wd(cur,d)]+(holidays().includes(v)?' · Tatil':''))];
+ for(const team of TEAMS){const ps=ordered(team),res=mark(solve(ps));out.push(el('h2',tn()+' '+team));
+  for(const [k,t,c] of [['1','1. vardiya · 00:30–08:00','#4c8dff'],['2','2. vardiya · 08:00–17:00','#e8b100'],['3','3. vardiya · 17:00–00:30','#8b6ad9'],[null,'İzinli / tatil','#00b050']]){
+   const list=ps.map((p,i)=>[p,res[i][d-1].v]).filter(x=>k?x[1]==k:ABS(x[1]));if(!list.length&&!k)continue;
+   const g=el('div',null,'shift');g.style.borderColor=c;g.append(el('b',t));
+   list.forEach(([p,x])=>g.append(el('div',p.name+(k?'':' · '+x))));if(!list.length)g.append(el('div','Kimse yok','mut'));out.push(g)}}
+ cur=keep;box.replaceChildren(...out)}
+const TABS=[['bugun','Bugün','📍'],['cizelge','Çizelge','📅'],['izin','İzin','🌴'],['personel','Personel','👥'],['tatil','Tatiller','🎉']];
+function show(id){if(!TABS.some(t=>t[0]==id))id='bugun';document.querySelectorAll('[data-tab]').forEach(e=>e.hidden=e.dataset.tab!=id);
+ [...$('nav').children].forEach(b=>b.dataset.id==id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
+$('nav').append(...TABS.map(([id,t,i])=>{const b=el('button');b.dataset.id=id;b.append(el('span',i),t);b.onclick=()=>{history.replaceState(null,'','#'+id);show(id)};return b}));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1));
+function setCell(pid,m,d,v){const k=key(m)+'_'+pid,o={...st.ov[k]};if(v==null)delete o[d];else o[d]=v;st.ov={...st.ov,[k]:o}}
+function edit(p,d){$('dt').textContent=p.name+' · '+d+' '+label();
+ $('opts').replaceChildren(...[['1','1'],['2','2'],['3','3'],['H','H'],...Object.keys(LEAVE).map(k=>[k,k]),['Otomatik',null],['Vazgeç']].map(([x,v])=>{const b=el('button',x);b.onclick=()=>{$('dlg').close();if(x!='Vazgeç'){setCell(p.id,cur,d,v);save()}};return b}));
+ $('dlg').showModal()}
+function save(){render();try{localStorage.setItem('vardiya',JSON.stringify(st));$('status').textContent='Kaydedildi'}catch(e){$('status').textContent='Kaydedilemedi, telefonda yer aç.'}}
+$('prev').onclick=()=>{cur--;render()};$('next').onclick=()=>{cur++;render()};
+$('add').onclick=()=>{if(!ready)return;st.people.push({id:'p'+Date.now(),name:'Yeni personel',team:'I',off:0,start:1,carry:0});save()};
+$('ladd').onclick=()=>{const p=$('lp').value,f=$('lf').value,t=$('lt').value;if(!ready||!p||!f||!t||t<f){$('status').textContent='Personel ve geçerli tarih aralığı seç.';return}
+ for(let d=new Date(f+'T12:00');d<=new Date(t+'T12:00');d.setDate(d.getDate()+1)){const m=d.getFullYear()*12+d.getMonth();if(m<BASE)continue;
+  if(wd(m,d.getDate())!=st.people.find(x=>x.id==p).off)setCell(p,m,d.getDate(),$('lk').value)}
+ cur=Math.max(BASE,+f.slice(0,4)*12+ +f.slice(5,7)-1);save()};
+function canvas(){const n=len(cur),NO=40,W=170,C=30,T=110,R=22,w=20+NO+W+n*C+T,M=st.meta;
+ const rows=TEAMS.reduce((a,t)=>a+ordered(t).length+3,0),h=40+(rows+2)*R+250,c=document.createElement('canvas');
+ c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);g.fillStyle='#fff';g.fillRect(0,0,w,h);g.textBaseline='middle';g.strokeStyle='#000';g.lineWidth=.7;
+ let y=10;
+ const box=(x,y,bw,bh,text,bg,o={})=>{g.fillStyle=bg||'#fff';g.fillRect(x,y,bw,bh);g.strokeRect(x,y,bw,bh);g.fillStyle=o.fg||'#000';g.font=(o.b?'bold ':'')+(o.size||12)+'px Calibri,Arial';g.textAlign=o.left?'left':'center';g.fillText(text??'',o.left?x+5:x+bw/2,y+bh/2,bw-6)};
+ const full=w-20,U=s=>s.toLocaleUpperCase('tr');
+ box(10,y,full,R,M.company||'','#00b0f0',{b:1,fg:'#fff',size:15});y+=R;
+ box(10,y,full,R,U(label())+'  ÖZEL GÜVENLİK VARDİYA ÇİZELGESİ','#d9d9d9',{b:1,size:13});y+=R;
+ const X=d=>10+NO+W+d*C,TX=X(n);
+ for(const t of TEAMS){box(10,y,full,R,tn()+' - '+t+' ÖZEL GÜVENLİK VARDİYA ÇİZELGESİ','#d9d9d9',{b:1});y+=R;
+  box(10,y,NO,2*R,'S.NO','#deeaf6',{b:1});box(10+NO,y,W,2*R,'ADI VE SOYADI','#deeaf6',{b:1});box(TX,y,T,2*R,'HAFTA TATİLİ','#deeaf6',{b:1});
+  for(let d=0;d<n;d++){box(X(d),y,C,R,SHORT[wd(cur,d+1)],'#deeaf6',{b:1});box(X(d),y+R,C,R,d+1,'#deeaf6',{b:1})}y+=2*R;
+  ordered(t).forEach((p,i)=>{box(10,y,NO,R,i+1,'#deeaf6',{b:1});box(10+NO,y,W,R,p.name,null,{left:1});
+   data[p.id].forEach((x,d)=>{box(X(d),y,C,R,x.v,x.hol?COLOR('B.Ç'):COLOR(x.v),{b:1,fg:INK(x.v),size:x.v.length>2?11:12})});
+   box(TX,y,T,R,U(DAYS[p.off]),null,{left:1});y+=R})}
+ g.textAlign='left';g.fillStyle='#000';g.font='12px Calibri,Arial';y+=24;
+ ['00:30/08:00 (1) VARDİYASI','08:00/17:00 (2) VARDİYASI','17:00/00:30 (3) VARDİYASI'].forEach((t,i)=>g.fillText(t,20,y+i*R));
+ [['H',['Hafta tatili']],...Object.entries(LEAVE)].forEach(([k,x],i)=>box(260+Math.floor(i/5)*230,y-R/2+(i%5)*R,220,R,'( '+k+' ) '+U(x[0]),COLOR(k),{left:1,fg:INK(k)}));
+ y+=6*R;const sig=(x,lines)=>lines.forEach((t,i)=>{g.fillStyle='#000';g.textAlign='center';g.font=(i?'':'bold ')+'12px Calibri,Arial';g.fillText(t||'',x,y+i*18)});
+ sig(150,['Hazırlayan',...(M.preparer||[])]);sig(w-170,['Kontrol ve Onay',...(M.approver||[])]);return c}
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+const fname=e=>'vardiya-'+key(cur)+'.'+e;
+async function give(e,blob){download(fname(e),blob)}
+$('png').onclick=()=>canvas().toBlob(b=>give('png',b));
+$('pdf').onclick=()=>{if(!window.jspdf){$('status').textContent='PDF aracı yüklenemedi, resim olarak indir.';return}
+ const c=canvas(),d=new jspdf.jsPDF({orientation:'l',unit:'mm',format:'a4'}),s=Math.min(283/c.width,196/c.height);
+ d.addImage(c.toDataURL('image/png'),'PNG',7,7,c.width*s,c.height*s,undefined,'FAST');give('pdf',d.output('blob'))};
+$('hadd').onclick=()=>{const v=$('hd').value;if(!ready||!v)return;st.hol=[...new Set([...holidays(),v])].sort();cur=Math.max(BASE,+v.slice(0,4)*12+ +v.slice(5,7)-1);save()};
+$('lk').replaceChildren(...Object.entries(LEAVE).map(([k,x])=>{const o=el('option',k+' · '+x[0]);o.value=k;return o}));
+// Excel: kayıtlı asıl şablon açılır, sadece hücreler doldurulur.
+async function excel(tpl){const wb=new ExcelJS.Workbook();await wb.xlsx.load(Uint8Array.from(atob(tpl),c=>c.charCodeAt(0)));
+ const ws=wb.worksheets[0],n=len(cur),copy=a=>JSON.parse(JSON.stringify(ws.getCell(a).style));
+ const num=copy('C6'),head=copy('C4'),argb=h=>'FF'+h.slice(1).toUpperCase();
+ ws.name=label()+' Öz. Güvenlik';ws.getCell('A2').value=label().toLocaleUpperCase('tr')+'  ÖZEL GÜVENLİK VARDİYA ÇİZELGESİ';
+ TEAMS.forEach((team,t)=>{const hr=t?13:4,first=t?15:6,ps=ordered(team);
+  for(let d=1;d<=31;d++){const col=d+2;for(const [r,v] of [[hr,d<=n?SHORT[wd(cur,d)]:null],[hr+1,d<=n?d:null]]){const c=ws.getRow(r).getCell(col);c.value=v;c.style=head}}
+  for(let i=0;i<6;i++){const row=ws.getRow(first+i),p=ps[i];row.getCell(2).value=p?p.name:null;row.getCell(34).value=p?DAYS[p.off].toLocaleUpperCase('tr'):null;
+   for(let d=1;d<=31;d++){const c=row.getCell(d+2),x=p&&data[p.id][d-1],v=x?x.v:null,st2=JSON.parse(JSON.stringify(num));
+    c.value=v==null?null:ABS(v)?v:+v;
+    if(x&&x.hol){st2.fill={type:'pattern',pattern:'solid',fgColor:{argb:argb(COLOR('B.Ç'))}}}
+    if(v&&ABS(v)){st2.fill={type:'pattern',pattern:'solid',fgColor:{argb:argb(COLOR(v))}};st2.font={...st2.font,bold:true,color:{argb:argb(INK(v))}}}
+    c.style=st2}}});
+ for(const [a,k] of [['N24','GT'],['N25','B.Ç']]){const c=ws.getCell(a),y=JSON.parse(JSON.stringify(c.style));y.fill={type:'pattern',pattern:'solid',fgColor:{argb:argb(COLOR(k))}};c.style=y}
+ ws.pageSetup.fitToPage=true;ws.pageSetup.fitToWidth=1;ws.pageSetup.fitToHeight=1;ws.pageSetup.margins={left:.2,right:.2,top:.3,bottom:.3,header:0,footer:0};
+ return wb.xlsx.writeBuffer()}
+$('xls').onclick=async()=>{if(!window.ExcelJS){$('status').textContent='Excel aracı yüklenemedi.';return}
+ if(TEAMS.some(t=>ordered(t).length>6)){$('status').textContent='Excel şablonunda ekip başına 6 satır var.';return}
+ try{if(!st.tpl){$('status').textContent='Önce yedek dosyasını yükle.';return}
+  await give('xlsx',new Blob([await excel(st.tpl)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}catch(e){$('status').textContent='Excel oluşturulamadı.'}};
+
+$('bak').onclick=()=>download('vardiya-yedek.json',new Blob([JSON.stringify(st)],{type:'application/json'}));
+$('res').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());
+  const ok=Array.isArray(d.people)&&d.people.every(p=>TEAMS.includes(p.team)&&typeof p.name=='string'&&p.off>=0&&p.off<7&&[1,2,3].includes(p.start)&&p.carry>=0);if(!ok)throw 0;
+  st={meta:d.meta||{},people:d.people,ov:d.ov||{},tpl:d.tpl||st.tpl,hol:d.hol};memo.clear();save();show('bugun')}catch(x){$('status').textContent='Bu dosya geçerli bir yedek değil.'}e.target.value=''};
+try{const d=JSON.parse(localStorage.getItem('vardiya'));if(d&&d.people)st=d}catch(e){}
+ready=true;$('status').textContent=st.people.length?'Hazır':'İlk kurulum: Personel sekmesinden yedek dosyasını yükle.';render();
+navigator.storage?.persist?.();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
